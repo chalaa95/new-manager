@@ -21,6 +21,11 @@ export const DataProvider = ({ children }) => {
   });
 
   useEffect(() => {
+    // 1. Fix duplicate IDs caused by old Date.now() collisions
+    db.fixStorageIds();
+    // 2. Merge duplicate names (legacy data cleanup)
+    db.dedupeStorage();
+
     setData({
       products: db.getProducts(),
       storage: db.getStorage(),

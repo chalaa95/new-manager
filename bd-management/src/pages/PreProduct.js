@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useTheme } from '../themes/ThemeProvider';
 import { useData } from '../context/DataContext';
 import Layout from '../components/Layout/Layout';
@@ -15,9 +15,10 @@ const PreProduct = () => {
     name: '',
     yieldQty: '',
     yieldUnit: 'kg',
-    ingredients: [{ storageId: '', qty: '', unit: 'kg' }],
+    ingredients: [{ rowId: Date.now(), storageId: '', qty: '', unit: 'kg' }],
   });
   const [errors, setErrors] = useState({});
+  const rowIdCounter = useRef(1);
 
   // Live cost calculation
   const calculatedCost = useMemo(() => {
@@ -35,12 +36,23 @@ const PreProduct = () => {
     return calculatedCost / yieldQty;
   }, [calculatedCost, form.yieldQty]);
 
+  const nextRowId = () => {
+    rowIdCounter.current += 1;
+    return Date.now() + rowIdCounter.current;
+  };
+
   const addIngredient = () => {
-    setForm(prev => ({ ...prev, ingredients: [...prev.ingredients, { storageId: '', qty: '', unit: 'kg' }] }));
+    setForm(prev => ({
+      ...prev,
+      ingredients: [...prev.ingredients, { rowId: nextRowId(), storageId: '', qty: '', unit: 'kg' }]
+    }));
   };
 
   const removeIngredient = (idx) => {
-    setForm(prev => ({ ...prev, ingredients: prev.ingredients.filter((_, i) => i !== idx) }));
+    setForm(prev => ({
+      ...prev,
+      ingredients: prev.ingredients.filter((_, i) => i !== idx)
+    }));
   };
 
   const updateIngredient = (idx, field, value) => {
@@ -89,7 +101,7 @@ const PreProduct = () => {
       createdAt: new Date().toISOString(),
     });
     setShowForm(false);
-    setForm({ name: '', yieldQty: '', yieldUnit: 'kg', ingredients: [{ storageId: '', qty: '', unit: 'kg' }] });
+    setForm({ name: '', yieldQty: '', yieldUnit: 'kg', ingredients: [{ rowId: Date.now(), storageId: '', qty: '', unit: 'kg' }] });
     setErrors({});
   };
 
@@ -158,7 +170,6 @@ const PreProduct = () => {
               </div>
             </div>
 
-            {/* Live Cost Display */}
             <Card bg="bgPage" padding="space4" radius="radiusMd" style={{ marginBottom: theme.space4 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: theme.space3 }}>
                 <div>
@@ -177,7 +188,7 @@ const PreProduct = () => {
             {storage.length === 0 && (
               <Card bg="warningLight" padding="space4" radius="radiusMd" style={{ marginBottom: theme.space4 }}>
                 <div style={{ fontSize: '14px', color: theme.warning }}>
-                  ⚠ No storage items available. Add items through Purchases first.
+                  No storage items available. Add items through Purchases first.
                 </div>
               </Card>
             )}
@@ -187,7 +198,7 @@ const PreProduct = () => {
                 const selectedItem = storage.find(s => String(s.id) === String(ing.storageId));
                 const lineCost = selectedItem && ing.qty ? Number(ing.qty) * Number(selectedItem.unitPrice || 0) : 0;
                 return (
-                  <div key={i}>
+                  <div key={ing.rowId}>
                     <div style={{ display: 'flex', gap: theme.space2, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                       <div style={{ flex: 2, minWidth: '180px' }}>
                         <label style={{ fontSize: '11px', fontWeight: 600, color: theme.textSecondary, textTransform: 'uppercase', marginBottom: theme.space1, display: 'block' }}>Storage Item *</label>
@@ -221,7 +232,7 @@ const PreProduct = () => {
                         <div style={{ fontSize: '14px', fontWeight: 600, color: theme.textPrimary }}>{formatCurrency(lineCost)}</div>
                       </div>
                       {form.ingredients.length > 1 && (
-                        <button onClick={() => removeIngredient(i)} style={{ width: '40px', height: '40px', borderRadius: theme.radiusMd, border: `1.5px solid ${theme.dangerLight}`, background: theme.dangerLight, color: theme.danger, cursor: 'pointer' }}>✕</button>
+                        <button onClick={() => removeIngredient(i)} style={{ width: '40px', height: '40px', borderRadius: theme.radiusMd, border: `1.5px solid ${theme.dangerLight}`, background: theme.dangerLight, color: theme.danger, cursor: 'pointer' }}>x</button>
                       )}
                     </div>
                   </div>
@@ -250,7 +261,7 @@ const PreProduct = () => {
                     <div style={{ fontSize: '16px', fontWeight: 600, color: theme.textPrimary }}>{pp.name}</div>
                     <div style={{ fontSize: '13px', color: theme.textMuted, marginTop: theme.space1 }}>Yield: {pp.yieldQty} {pp.yieldUnit}</div>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => removePreProduct(pp.id)}>🗑</Button>
+                  <Button variant="ghost" size="sm" onClick={() => removePreProduct(pp.id)}>Delete</Button>
                 </div>
                 <div style={{ display: 'flex', gap: theme.space4, marginBottom: theme.space3 }}>
                   <div>
@@ -266,7 +277,7 @@ const PreProduct = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: theme.space1 }}>
                   {pp.ingredients.map((ing, i) => (
                     <div key={i} style={{ fontSize: '13px', color: theme.textMuted }}>
-                      • {ing.articleName}: {ing.qty} {ing.unit} @ {formatCurrency(ing.unitPrice)}/{ing.unit} = {formatCurrency(Number(ing.qty) * Number(ing.unitPrice || 0))}
+                      {ing.articleName}: {ing.qty} {ing.unit} @ {formatCurrency(ing.unitPrice)}/{ing.unit} = {formatCurrency(Number(ing.qty) * Number(ing.unitPrice || 0))}
                     </div>
                   ))}
                 </div>
